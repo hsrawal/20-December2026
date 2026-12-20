@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TentPro | Business Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#14243b;--blue:#2563eb;--cyan:#0ea5e9;--green:#16a34a;--orange:#f59e0b;--red:#dc2626;--bg:#f3f6fb;--card:#fff;--text:#182230;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.layout{display:flex;min-height:100vh}.sidebar{width:230px;background:var(--navy);color:white;padding:24px 16px;flex-shrink:0}.brand{font-size:22px;font-weight:800;margin:0 10px 8px}.brand span{color:#38bdf8}.subbrand{font-size:12px;color:#a9bad0;margin:0 10px 28px}.nav button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#c8d4e3;padding:13px 12px;border-radius:10px;cursor:pointer;font-size:14px;margin:4px 0}.nav button.active,.nav button:hover{background:#263c5b;color:#fff}.main{flex:1;min-width:0;padding:26px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}.top h1{margin:0;font-size:26px}.top p{margin:6px 0 0;color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;font-weight:600;background:#e2e8f0;color:#1e293b}.btn.primary{background:var(--blue);color:white}.btn.green{background:var(--green);color:white}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.filters select,.filters input{padding:9px 12px;border:1px solid #d8e0ea;border-radius:9px;background:white}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}.kpi{background:var(--card);padding:18px;border-radius:15px;box-shadow:0 4px 18px #1725540a;border:1px solid #edf1f6}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:25px;font-weight:800;margin:10px 0 7px}.kpi .hint{font-size:12px;color:var(--green)}.kpi .emoji{float:right;font-size:22px}
+.section-title{font-size:17px;margin:24px 0 13px}.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:15px}.panel{background:white;border:1px solid #edf1f6;border-radius:15px;padding:18px;box-shadow:0 4px 18px #1725540a}.panel h3{margin:0 0 15px;font-size:15px}.chartbox{height:260px}
+.insights{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.insight{padding:14px;border-radius:12px;background:#f8fafc;border-left:4px solid var(--blue);font-size:13px}.insight strong{display:block;margin-bottom:5px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #edf1f6;white-space:nowrap}th{color:var(--muted);font-weight:700;background:#fafcff}.status{padding:5px 8px;border-radius:20px;font-size:11px;background:#dcfce7;color:#166534}.status.pending{background:#fef3c7;color:#92400e}.status.cancel{background:#fee2e2;color:#991b1b}
+.page{display:none}.page.active{display:block}.formrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}.formrow label{font-size:12px;color:var(--muted)}.formrow input,.formrow select{width:100%;padding:10px;margin-top:6px;border:1px solid #d8e0ea;border-radius:8px}.smallnote{color:var(--muted);font-size:12px;margin-top:12px}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.insights{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.layout{display:block}.sidebar{width:100%;padding:15px}.brand{display:inline-block;margin-bottom:0}.subbrand{display:none}.nav{display:flex;overflow:auto;margin-top:12px}.nav button{white-space:nowrap;width:auto}.main{padding:16px}.grid{grid-template-columns:1fr 1fr}.kpi .value{font-size:20px}.formrow{grid-template-columns:1fr}.insights{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">Tent<span>Pro</span></div><div class="subbrand">EVENT RENTAL BUSINESS CONTROL</div>
+  <nav class="nav">
+    <button class="active" data-page="overview">▦ Overview</button>
+    <button data-page="bookings">▣ Bookings</button>
+    <button data-page="finance">₹ Finance</button>
+    <button data-page="assets">▤ Inventory & Assets</button>
+    <button data-page="manpower">♙ Manpower</button>
+  </nav>
+</aside>
+<main class="main">
+  <div class="top"><div><h1 id="pageTitle">Business Overview</h1><p>Know your bookings, cash flow, profitability and event readiness at a glance.</p></div>
+  <div class="actions"><button class="btn" onclick="exportCSV()">Export bookings CSV</button><button class="btn primary" onclick="showPage('bookings');document.getElementById('bookingForm').scrollIntoView({behavior:'smooth'})">＋ Add Booking</button></div></div>
+  <div class="filters"><select id="monthFilter" onchange="render()"><option value="all">All months</option><option value="2026-12">December 2026</option><option value="2027-01">January 2027</option><option value="2027-02">February 2027</option></select><select id="locationFilter" onchange="render()"><option value="all">All locations</option><option>Jagdalpur</option><option>Dantewada</option><option>Sukma</option><option>Bijapur</option><option>Kondagaon</option></select><select id="statusFilter" onchange="render()"><option value="all">All booking status</option><option>Confirmed</option><option>Completed</option><option>Payment Pending</option><option>Enquiry</option></select></div>
+
+  <section class="page active" id="overview">
+    <div class="grid" id="kpis"></div>
+    <h2 class="section-title">Business Performance</h2>
+    <div class="charts"><div class="panel"><h3>Monthly Revenue vs Expenses</h3><div class="chartbox"><canvas id="revenueChart"></canvas></div></div><div class="panel"><h3>Revenue by Service</h3><div class="chartbox"><canvas id="serviceChart"></canvas></div></div></div>
+    <h2 class="section-title">Owner's Business Insights</h2><div class="insights" id="insights"></div>
+    <h2 class="section-title">Upcoming Events</h2><div class="panel table-wrap"><table><thead><tr><th>Event</th><th>Customer</th><th>Date</th><th>Location</th><th>Booking Value</th><th>Balance</th><th>Status</th></tr></thead><tbody id="upcomingTable"></tbody></table></div>
+  </section>
+
+  <section class="page" id="bookings">
+    <div class="panel"><h3>Add a Booking</h3><form id="bookingForm"><div class="formrow">
+      <label>Customer name<input required id="customer" placeholder="Customer / organisation"></label>
+      <label>Event type<select id="eventType"><option>Wedding</option><option>Birthday</option><option>Corporate</option><option>Community Event</option><option>Catering</option><option>Other</option></select></label>
+      <label>Event date<input required id="eventDate" type="date"></label>
+      <label>Location<select id="eventLocation"><option>Jagdalpur</option><option>Dantewada</option><option>Sukma</option><option>Bijapur</option><option>Kondagaon</option><option>Kanker</option><option>Dhamtari</option></select></label>
+      <label>Booking value (₹)<input required id="bookingValue" type="number" min="0"></label>
+      <label>Advance received (₹)<input required id="advance" type="number" min="0" value="0"></label>
+      <label>Services<input id="services" placeholder="Tent, chairs, stage, lighting"></label>
+      <label>Supervisor<input id="supervisor" placeholder="Supervisor name"></label>
+      <label>Status<select id="bookingStatus"><option>Confirmed</option><option>Enquiry</option><option>Payment Pending</option><option>Completed</option><option>Cancelled</option></select></label>
+    </div><button class="btn primary" type="submit">Save Booking</button></form><p class="smallnote">New bookings are saved in this browser. For a shared multi-user system, a database/backend will be needed.</p></div>
+    <h2 class="section-title">Booking Register</h2><div class="panel table-wrap"><table><thead><tr><th>Customer / Event</th><th>Date</th><th>Location</th><th>Services</th><th>Value</th><th>Advance</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="bookingTable"></tbody></table></div>
+  </section>
+
+  <section class="page" id="finance">
+    <div class="grid" id="financeKpis"></div><h2 class="section-title">Expense Register</h2>
+    <div class="panel"><form id="expenseForm"><div class="formrow"><label>Date<input type="date" id="expenseDate" required></label><label>Category<select id="expenseCategory"><option>Manpower</option><option>Transport</option><option>Diesel / Fuel</option><option>Decoration</option><option>Maintenance</option><option>Food / Catering</option><option>Marketing</option><option>Other</option></select></label><label>Amount (₹)<input type="number" id="expenseAmount" min="1" required></label></div><label>Description <input id="expenseDesc" placeholder="Expense details" style="padding:10px;border:1px solid #d8e0ea;border-radius:8px;width:70%"></label> <button class="btn primary" type="submit">Add Expense</button></form></div>
+    <div class="panel table-wrap" style="margin-top:15px"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody id="expenseTable"></tbody></table></div>
+  </section>
+
+  <section class="page" id="assets">
+    <div class="grid" id="assetKpis"></div><h2 class="section-title">Sample Asset Register</h2><div class="panel table-wrap"><table><thead><tr><th>Asset</th><th>Total Qty</th><th>Booked Qty</th><th>Available</th><th>Purchase Value</th><th>Utilisation</th></tr></thead><tbody id="assetTable"></tbody></table></div><p class="smallnote">Demo asset quantities and costs are illustrative. Add actual purchase cost, useful life and event-wise usage to estimate depreciation and asset ROI correctly.</p>
+  </section>
+  <section class="page" id="manpower">
+    <div class="grid" id="manpowerKpis"></div><h2 class="section-title">Manpower Allocation (Demo)</h2><div class="panel table-wrap"><table><thead><tr><th>Event</th><th>Supervisor</th><th>Workers Assigned</th><th>Estimated Labour Cost</th><th>Readiness</th></tr></thead><tbody id="manpowerTable"></tbody></table></div>
+  </section>
+</main>
+</div>
+<script>
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+let bookings=JSON.parse(localStorage.getItem('tentpro_bookings')||'null')||[
+{id:1,customer:'Sharma Family',type:'Wedding',date:'2026-12-24',location:'Jagdalpur',value:185000,advance:75000,services:'Tent, stage, chairs, lighting',supervisor:'Ramesh',status:'Confirmed'},
+{id:2,customer:'District Association',type:'Annual Function',date:'2026-12-28',location:'Dantewada',value:95000,advance:50000,services:'Shamiana, seating, sound',supervisor:'Mahesh',status:'Confirmed'},
+{id:3,customer:'Verma Family',type:'Birthday',date:'2027-01-05',location:'Sukma',value:42000,advance:15000,services:'Decor, chairs, lighting',supervisor:'Suresh',status:'Payment Pending'},
+{id:4,customer:'ABC Industries',type:'Corporate',date:'2026-12-15',location:'Jagdalpur',value:125000,advance:125000,services:'Stage, tent, catering setup',supervisor:'Ramesh',status:'Completed'},
+{id:5,customer:'Patel Family',type:'Wedding',date:'2027-01-18',location:'Bijapur',value:210000,advance:80000,services:'Full event setup',supervisor:'Mahesh',status:'Enquiry'},
+{id:6,customer:'Community Committee',type:'Community Event',date:'2026-12-30',location:'Kondagaon',value:68000,advance:20000,services:'Tent, tables, chairs',supervisor:'Suresh',status:'Confirmed'}
+];
+let expenses=JSON.parse(localStorage.getItem('tentpro_expenses')||'null')||[
+{date:'2026-12-02',category:'Manpower',desc:'Event setup labour',amount:22000},
+{date:'2026-12-05',category:'Transport',desc:'Tent and chair delivery',amount:12500},
+{date:'2026-12-07',category:'Maintenance',desc:'Generator servicing',amount:8500},
+{date:'2026-12-10',category:'Diesel / Fuel',desc:'Generator and vehicle fuel',amount:9000},
+{date:'2026-12-12',category:'Decoration',desc:'Flowers and decor supplies',amount:14000}
+];
+const assets=[['Shamiana / Tent',12,5,720000],['Plastic Chairs',1800,650,540000],['Tables',160,55,240000],['Sofa Sets',35,12,350000],['Stage Platforms',24,8,480000],['Lighting Sets',45,16,315000],['Generators',6,3,540000],['Sound Systems',8,2,400000]];
+function save(){localStorage.setItem('tentpro_bookings',JSON.stringify(bookings));localStorage.setItem('tentpro_expenses',JSON.stringify(expenses))}
+function filtered(){let m=document.getElementById('monthFilter').value,l=document.getElementById('locationFilter').value,s=document.getElementById('statusFilter').value;return bookings.filter(b=>(m==='all'||b.date.slice(0,7)===m)&&(l==='all'||b.location===l)&&(s==='all'||b.status===s))}
+function render(){
+ let list=filtered(),rev=list.filter(b=>b.status!=='Cancelled').reduce((a,b)=>a+b.value,0),adv=list.reduce((a,b)=>a+b.advance,0),bal=list.filter(b=>b.status!=='Cancelled').reduce((a,b)=>a+b.value-b.advance,0),cost=expenses.reduce((a,e)=>a+e.amount,0),profit=rev-cost;
+ const cards=[['Booking Value',money(rev),'📈','Filtered booking value'],['Bookings',list.length,'📅','Matching records'],['Expenses',money(cost),'💸','Expense register total'],['Estimated Profit',money(profit),'💰','Booking value less recorded expenses'],['Outstanding',money(bal),'🧾','Balance on active bookings'],['Advance Collected',money(adv),'🏦','Advance recorded'],['Asset Utilisation',Math.round(assets.reduce((a,x)=>a+x[2]/x[1],0)/assets.length*100)+'%','🏗️','Demo average quantity used'],['Booking Conversion','60%','🎯','Demo enquiry conversion']];
+ document.getElementById('kpis').innerHTML=cards.map(c=>`<div class="kpi"><span class="emoji">${c[2]}</span><div class="label">${c[0]}</div><div class="value">${c[1]}</div><div class="hint">${c[3]}</div></div>`).join('');
+ document.getElementById('upcomingTable').innerHTML=list.filter(b=>b.status!=='Completed'&&b.status!=='Cancelled').sort((a,b)=>a.date.localeCompare(b.date)).map(rowShort).join('')||'<tr><td colspan="7">No upcoming events in this filter.</td></tr>';
+ document.getElementById('bookingTable').innerHTML=bookings.map(b=>`<tr><td><b>${esc(b.customer)}</b><br>${esc(b.type)}</td><td>${b.date}</td><td>${esc(b.location)}</td><td>${esc(b.services||'—')}</td><td>${money(b.value)}</td><td>${money(b.advance)}</td><td>${money(b.value-b.advance)}</td><td>${statusTag(b.status)}</td><td><button class="btn" onclick="removeBooking(${b.id})">Delete</button></td></tr>`).join('');
+ document.getElementById('financeKpis').innerHTML=[['Booking Value',money(rev)],['Recorded Expenses',money(cost)],['Estimated Profit',money(profit)],['Profit Margin',rev?Math.round(profit/rev*100)+'%':'—']].map(c=>`<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]}</div></div>`).join('');
+ document.getElementById('expenseTable').innerHTML=expenses.map(e=>`<tr><td>${e.date}</td><td>${esc(e.category)}</td><td>${esc(e.desc)}</td><td>${money(e.amount)}</td></tr>`).join('');
+ document.getElementById('assetKpis').innerHTML=[['Asset Categories',assets.length],['Total Demo Purchase Value',money(assets.reduce((a,x)=>a+x[3],0))],['Units in Register',assets.reduce((a,x)=>a+x[1],0)],['Units Currently Booked',assets.reduce((a,x)=>a+x[2],0)]].map(c=>`<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]}</div></div>`).join('');
+ document.getElementById('assetTable').innerHTML=assets.map(a=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td><td>${a[1]-a[2]}</td><td>${money(a[3])}</td><td>${Math.round(a[2]/a[1]*100)}%</td></tr>`).join('');
+ document.getElementById('manpowerKpis').innerHTML=[['Demo Available Workers','45'],['Workers Assigned','28'],['Permanent Staff','8'],['Daily Wage Workers','37']].map(c=>`<div class="kpi"><div class="label">${c[0]}</div><div class="value">${c[1]}</div></div>`).join('');
+ document.getElementById('manpowerTable').innerHTML=list.map(b=>`<tr><td>${esc(b.customer)} - ${esc(b.type)}</td><td>${esc(b.supervisor||'Not assigned')}</td><td>${b.status==='Completed'?0:Math.ceil(b.value/7000)}</td><td>${money(Math.ceil(b.value/7000)*700)}</td><td>${b.status==='Confirmed'?'Ready':'Check status'}</td></tr>`).join('');
+ document.getElementById('insights').innerHTML=`<div class="insight"><strong>Revenue opportunity</strong>${money(bal)} remains to be collected from filtered active bookings.</div><div class="insight"><strong>Expense watch</strong>Recorded expenses total ${money(cost)}. Enter event-specific costs for more reliable profit.</div><div class="insight"><strong>Upcoming workload</strong>${list.filter(b=>b.status==='Confirmed').length} confirmed booking(s) need operational planning.</div>`;
+ if(window.revChart){revChart.data.datasets[0].data=[95000,125000,rev,0,0,0];revChart.update()}
+}
+function rowShort(b){return `<tr><td>${esc(b.type)}</td><td>${esc(b.customer)}</td><td>${b.date}</td><td>${esc(b.location)}</td><td>${money(b.value)}</td><td>${money(b.value-b.advance)}</td><td>${statusTag(b.status)}</td></tr>`}
+function statusTag(s){let cl=s==='Payment Pending'?'pending':s==='Cancelled'?'cancel':'';return `<span class="status ${cl}">${esc(s)}</span>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function removeBooking(id){if(confirm('Delete this booking?')){bookings=bookings.filter(b=>b.id!==id);save();render()}}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('pageTitle').textContent=({overview:'Business Overview',bookings:'Booking Management',finance:'Finance & Expenses',assets:'Inventory & Assets',manpower:'Manpower Management'})[id]}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('bookingForm').addEventListener('submit',e=>{e.preventDefault();bookings.unshift({id:Date.now(),customer:customer.value,type:eventType.value,date:eventDate.value,location:eventLocation.value,value:+bookingValue.value,advance:+advance.value,services:services.value,supervisor:supervisor.value,status:bookingStatus.value});save();render();e.target.reset();alert('Booking saved in this browser.')});
+document.getElementById('expenseForm').addEventListener('submit',e=>{e.preventDefault();expenses.unshift({date:expenseDate.value,category:expenseCategory.value,desc:expenseDesc.value,amount:+expenseAmount.value});save();render();e.target.reset();alert('Expense saved.')});
+function exportCSV(){let rows=[['ID','Customer','Event','Date','Location','Services','Value','Advance','Balance','Status'],...bookings.map(b=>[b.id,b.customer,b.type,b.date,b.location,b.services,b.value,b.advance,b.value-b.advance,b.status])];let csv=rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='tentpro-bookings.csv';a.click();URL.revokeObjectURL(a.href)}
+if(window.Chart){window.revChart=new Chart(document.getElementById('revenueChart'),{type:'bar',data:{labels:['Jul','Aug','Sep','Oct','Nov','Dec'],datasets:[{label:'Revenue (₹)',data:[180000,245000,210000,320000,285000,383000],backgroundColor:'#2563eb'},{label:'Expenses (₹)',data:[125000,160000,155000,215000,190000,210000],backgroundColor:'#f59e0b'}]},options:{responsive:true,maintainAspectRatio:false}});
+new Chart(document.getElementById('serviceChart'),{type:'doughnut',data:{labels:['Tent & Shamiana','Furniture','Decoration','Lighting / Sound','Catering Setup'],datasets:[{data:[42,22,16,12,8],backgroundColor:['#2563eb','#0ea5e9','#16a34a','#f59e0b','#8b5cf6']}]},options:{responsive:true,maintainAspectRatio:false}})}
+render();
+</script>
+</body>
+</html>
